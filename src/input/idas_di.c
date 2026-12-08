@@ -4,6 +4,7 @@
 #include "backend.h"
 #include "idas_input.h"
 #include "idas_di.h"
+#include "pico_input.h"
 #include "../config/config.h"
 #include "../log/log.h"
 
@@ -73,6 +74,7 @@ static int idas_di_down;
 static int idas_di_left;
 static int idas_di_right;
 static int idas_di_coin;
+static int idas_di_card;
 static bool idas_di_use_pedals;
 static bool idas_di_reverse_brake_axis;
 static bool idas_di_reverse_accel_axis;
@@ -382,6 +384,12 @@ HRESULT idas_di_config_apply()
         return E_INVALIDARG;
     }
 
+    if (Config.dinput.card < 0 || Config.dinput.card > 128) {
+        log_error(plfBoot, "Wheel: Invalid card button: %i", Config.dinput.card);
+
+        return E_INVALIDARG;
+    }
+
     /* Print some debug output to make sure config works... */
 
     log_warn(plfMisc, "Wheel: --- Begin configuration ---");
@@ -399,6 +407,7 @@ HRESULT idas_di_config_apply()
     log_warn(plfMisc, "Wheel: Left button . . . . : %i (0 = POV only)", Config.dinput.left);
     log_warn(plfMisc, "Wheel: Right button . . . : %i (0 = POV only)", Config.dinput.right);
     log_warn(plfMisc, "Wheel: Coin button . . . . : %i (0 = disabled)", Config.dinput.coin);
+    log_warn(plfMisc, "Wheel: Card button . . . . : %i (0 = disabled)", Config.dinput.card);
     log_warn(plfMisc, "Wheel: Reverse Brake Axis  : %i", Config.dinput.reverseBrakeAxis);
     log_warn(plfMisc, "Wheel: Reverse Accel Axis  : %i", Config.dinput.reverseAccelAxis);
     log_warn(plfMisc, "Wheel: ---  End  configuration ---");
@@ -428,6 +437,7 @@ HRESULT idas_di_config_apply()
     idas_di_left = Config.dinput.left;
     idas_di_right = Config.dinput.right;
     idas_di_coin = Config.dinput.coin;
+    idas_di_card = Config.dinput.card;
     idas_di_reverse_brake_axis = Config.dinput.reverseBrakeAxis;
     idas_di_reverse_accel_axis = Config.dinput.reverseAccelAxis;
 
@@ -685,6 +695,11 @@ static void idas_di_jvs_read_buttons(uint8_t *gamebtn_out)
     }
 
     *gamebtn_out = gamebtn;
+
+    /* Publish the card button for the card reader process (pico_dev). */
+    pico_input_publish(
+        (idas_di_card && state.st.rgbButtons[idas_di_card - 1])
+            ? PICO_INPUT_CARD : 0);
 }
 
 static void idas_di_jvs_read_shifter(uint8_t *gear_out)

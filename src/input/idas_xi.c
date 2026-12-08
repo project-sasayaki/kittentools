@@ -5,6 +5,7 @@
 #include <string.h>
 #include "backend.h"
 #include "idas_input.h"
+#include "pico_input.h"
 #include "../config/config.h"
 #include "../log/log.h"
 
@@ -111,6 +112,7 @@ static uint32_t idas_xi_btn_right;
 static uint32_t idas_xi_btn_shift_dn;
 static uint32_t idas_xi_btn_shift_up;
 static uint32_t idas_xi_btn_coin;
+static uint32_t idas_xi_btn_card;
 
 /* Throttle/brake axis bindings, parsed from [xinput] accel/brake. */
 static struct idas_xi_axis_map idas_xi_accel_map;
@@ -254,6 +256,7 @@ static HRESULT idas_xi_config_apply(void)
     idas_xi_btn_shift_dn = idas_xi_parse_button_map(Config.xinput.shiftDn, "shiftDn");
     idas_xi_btn_shift_up = idas_xi_parse_button_map(Config.xinput.shiftUp, "shiftUp");
     idas_xi_btn_coin = idas_xi_parse_button_map(Config.xinput.coin, "coin");
+    idas_xi_btn_card = idas_xi_parse_button_map(Config.xinput.card, "card");
 
     idas_xi_accel_map = idas_xi_parse_axis_map(Config.xinput.accel, "accel");
     idas_xi_brake_map = idas_xi_parse_axis_map(Config.xinput.brake, "brake");
@@ -278,6 +281,8 @@ static HRESULT idas_xi_config_apply(void)
             Config.xinput.shiftUp, idas_xi_btn_shift_up);
     log_info(plfBoot, "XInput: Coin button . . . . .: %s (0x%04X)",
             Config.xinput.coin, idas_xi_btn_coin);
+    log_info(plfBoot, "XInput: Card button . . . . .: %s (0x%04X)",
+            Config.xinput.card, idas_xi_btn_card);
     log_info(plfBoot, "XInput: Accel source  . . . . : %s",
             Config.xinput.accel);
     log_info(plfBoot, "XInput: Brake source  . . . . : %s",
@@ -344,6 +349,11 @@ static void idas_xi_jvs_read_buttons(uint8_t *gamebtn_out)
     }
 
     *gamebtn_out = gamebtn;
+
+    /* Publish the card button for the card reader process (pico_dev). */
+    pico_input_publish(
+        idas_xi_map_pressed(&xi.Gamepad, idas_xi_btn_card)
+            ? PICO_INPUT_CARD : 0);
 }
 
 static void idas_xi_jvs_read_shifter(uint8_t *gear_out)
