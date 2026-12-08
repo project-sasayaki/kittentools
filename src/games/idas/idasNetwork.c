@@ -51,7 +51,7 @@ static int idas_connect(SOCKET s, const struct sockaddr *name, int namelen)
     uint32_t addr = _byteswap_ulong(((SOCKADDR_IN*)name)->sin_addr.S_un.S_addr);
     USHORT port = _byteswap_ushort(((SOCKADDR_IN*)name)->sin_port);
 
-    if (isServerBox() && Config.network.simulateNetwork)
+    if (!isServerBox() && Config.network.simulateNetwork)
     {
         uint32_t subnet = getNetSubnetAddr();
         uint32_t net_mask = ntohl(getNetHostMask());
