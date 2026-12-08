@@ -44,6 +44,7 @@ typedef struct
     GLuint  key;  
     GLsizei w, h; 
     GLuint  scaled;
+    int     noscale;  /* pinned by a game module (irBeginPinnedCreate): its FBO stays native */
     GLenum  target; 
     GLenum  internalformat; 
     GLenum  format;
@@ -51,6 +52,46 @@ typedef struct
 } IRTexEntry;
 
 static IRTexEntry g_texTable[IR_TEX_CAP];
+
+#define IR_PIN_CAP 8
+
+static GLuint g_pinned[IR_PIN_CAP];
+static int    g_pinnedCount;
+static __thread int g_pinDepth;
+
+int irPinCapacity(void)
+{
+    return IR_PIN_CAP;
+}
+
+void irBeginPinnedCreate(void)
+{
+    g_pinDepth++;
+}
+
+void irEndPinnedCreate(void)
+{
+    if (g_pinDepth > 0)
+        g_pinDepth--;
+}
+
+static int irIsPinned(GLuint tex)
+{
+    for (int i = 0; i < g_pinnedCount; i++)
+        if (g_pinned[i] == tex)
+            return 1;
+    return 0;
+}
+
+static void irForgetPinned(GLuint tex)
+{
+    for (int i = 0; i < g_pinnedCount; i++)
+        if (g_pinned[i] == tex)
+        {
+            g_pinned[i] = g_pinned[--g_pinnedCount];
+            return;
+        }
+}
 
 /* ---- Renderbuffer allocation cache ---- */
 #define IR_RB_CAP   128
@@ -263,6 +304,8 @@ static int irFboMakeScaled(GLuint fbo)
     }
 
     int tslot = irTexFind(tex);
+    if (tslot >= 0 && g_texTable[tslot].noscale)
+        return 0;   /* registered to stay native: the caller makes the FBO native */
     GLenum target        = GL_TEXTURE_2D;
     GLenum internalformat = 0;
     GLenum format        = 0;
@@ -578,6 +621,7 @@ void irOnDeleteTextures(GLsizei n, const GLuint *textures)
             continue;
 
         irTexDelete(tex);
+        irForgetPinned(tex);
 
         /* Detach from any FBO's color-tex tracking to avoid dangling refs. */
         for (unsigned k = 0; k < IR_FBO_CAP; k++)
@@ -836,10 +880,22 @@ void irOnTexImage2D(GLenum target, GLint level, GLint internalformat,
     g_texTable[slot].w      = *width;  
     g_texTable[slot].h      = *height;
     g_texTable[slot].scaled = 1;
+    g_texTable[slot].noscale = 0;
     g_texTable[slot].target = cacheTarget;
     g_texTable[slot].internalformat = internalformat;
     g_texTable[slot].format = format;
     g_texTable[slot].type   = type;
+
+    if (g_pinDepth > 0 && !isCubeFace)
+    {
+        if (g_pinnedCount < IR_PIN_CAP && !irIsPinned(tex))
+            g_pinned[g_pinnedCount++] = tex;
+        g_texTable[slot].scaled = 0;
+        g_texTable[slot].noscale = 1;
+        log_debug(plfBridges, "[ir] glTexImage2D tex=%u %dx%d pinned (read back at this size)",
+                  tex, *width, *height);
+        return;
+    }
 
     if (*width == Config.display.width && *height == Config.display.height)
     {

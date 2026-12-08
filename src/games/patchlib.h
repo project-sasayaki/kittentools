@@ -1,6 +1,6 @@
 #pragma once
 
-#include <stdio.h>
+#include <stdbool.h>
 
 void setVariable(size_t address, size_t value);
 void patchMachineCode(size_t address, char *value);
@@ -10,3 +10,4 @@ int stubRetZero();
 int stubRetOne();
 int stubRetThree();
 int stubRetMinusOne();
+bool createHook(void *address, void *replacement, void **original, const char *name);

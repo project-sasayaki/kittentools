@@ -81,3 +81,21 @@ int stubRetMinusOne()
 {
     return -1;
 }
+
+bool createHook(void *address, void *replacement, void **original, const char *name)
+{
+    MH_STATUS status;
+
+    if (!address)
+    {
+        log_error(plfBridges, "Cannot install the %s hook: its address is not in this executable", name);
+        return false;
+    }
+
+    status = MH_CreateHook(address, replacement, original);
+    if (status == MH_OK)
+        return true;
+
+    log_error(plfBridges, "Failed to install the %s hook: %d", name, (int)status);
+    return false;
+}

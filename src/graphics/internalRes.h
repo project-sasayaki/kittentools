@@ -37,3 +37,13 @@ int irIsScaledDrawFBO(void);
 int irIsScaledReadFBO(void);
 void irOnSwap(GLuint sinkFBO);
 
+/* While a game module makes render targets between these two, each empty texture it makes
+ * stays at the size it is made at, whatever render_scale is, and the FBO it is drawn to keeps
+ * that size. For a game that reads a render target back into a buffer of the size it asked
+ * for. The pair must be balanced on the thread that calls them. */
+void irBeginPinnedCreate(void);
+void irEndPinnedCreate(void);
+
+/* How many textures can be pinned at once. */
+int irPinCapacity(void);
+

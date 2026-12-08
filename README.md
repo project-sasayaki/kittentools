@@ -19,7 +19,7 @@ KittenTools is a Windows compatibility loader that enables SEGA Lindbergh arcade
 
 - **MSYS2** with MinGW32 toolchain and `make`, `python3`
 - **CMake** >= 3.14
-- **MinGW32** packages: `mingw-w64-i686-toolchain`, `mingw-w64-i686-cmake`
+- **MinGW32** packages: `mingw-w64-i686-toolchain`, `mingw-w64-i686-cmake`, `mingw-w64-i686-zlib`
 ## Runtime Requirements
 
 The following runtime libraries are required:

@@ -4,6 +4,7 @@
 #include "idas.h"
 #include "idasCutscene.h"
 #include "idasNetwork.h"
+#include "idasScreenshot.h"
 #include "../../log/log.h"
 #include "../../elfLoader/symbol.h"
 #include "../../hooks/file.h"
@@ -236,7 +237,6 @@ void init_idas_prepatch(uint32_t crc)
         MessageBox(NULL, "This ELF is not supported by Kittentools yet, thought it will still try to run it, be ware of any possible crashes.", NULL, MB_OK);
     }
 
-
     log_warn(plfMisc, "  KittenTools By Project Sasayaki");
     log_warn(plfMisc, "  GAME:             %s", init ? init->verName : "UNKNOWN");
     log_warn(plfMisc, "  GAME ID:          %s", init ? init->gameID : "UNKNOWN");
@@ -262,7 +262,6 @@ void init_idas_prepatch(uint32_t crc)
     initFpsLimiter(596, 10, !isServerBox);
     log_warn(plfMisc, "  SimulateNetwork:  %s", Config.network.simulateNetwork ? "YES" : "NO");
     log_warn(plfMisc, "  Keychip:          %s", Config.sysconf.keychip_serial);
-
     installIDASCutsceneHooks();
 
     if (Config.io3.mode == INPUT_DINPUT)
@@ -278,13 +277,11 @@ void init_idas_prepatch(uint32_t crc)
             Config.display.height = init->fixResolution.height;
         }
 
+        installIDASScreenshot();
+
         if (crc == EXP20_SBTS_REVA_SERVERBOX)
             patchMachineCode(init->networkPatch.skipInitAddress.addr, init->networkPatch.skipInitAddress.newStr);
 
-        // Resolution patches
-        // TODO: could be modified in strcpy;
-        // setVariable(get_variable_symbol_ptr("_ZN8_sSystem13ulWindowSizeXE"), Config.display.width);
-        // setVariable(get_variable_symbol_ptr("_ZN8_sSystem13ulWindowSizeYE"), Config.display.height);
         setVariable(init->resolutionPatch.maxWidthAddr.addr, 1);
         setVariable(init->resolutionPatch.MaxHeightAddr.addr, 1);
         setVariable(init->resolutionPatch.targetWidthAddr.addr, Config.display.width);

@@ -94,6 +94,9 @@ add_library(inih STATIC subprojects/inih_dep/ini.c)
 target_include_directories(inih PUBLIC subprojects/inih_dep)
 target_compile_options(inih PRIVATE ${INIH_C_FLAGS})
 
+set(ZLIB_USE_STATIC_LIBS ON)
+find_package(ZLIB REQUIRED)
+
 
 enable_language(RC)
 
@@ -166,4 +169,4 @@ endif()
 target_link_directories(${PROJECT_NAME} PRIVATE "libs")
 
 # Link dependencies
-target_link_libraries(${PROJECT_NAME} minhook -static-libgcc -static-libstdc++ xaudio2_9 xapofx gdi32 winmm ole32 ws2_32 opengl32 glu32 pthread psapi xinput dinput8 dxgi dxguid inih iphlpapi mfplat mf mfreadwrite propsys uuid intl iconv dbghelp imm32 gdiplus)
+target_link_libraries(${PROJECT_NAME} minhook -static-libgcc -static-libstdc++ xaudio2_9 xapofx gdi32 winmm ole32 ws2_32 opengl32 glu32 pthread psapi xinput dinput8 dxgi dxguid inih iphlpapi mfplat mf mfreadwrite propsys uuid intl iconv dbghelp imm32 gdiplus ZLIB::ZLIB)

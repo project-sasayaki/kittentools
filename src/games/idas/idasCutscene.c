@@ -150,18 +150,6 @@ static void * __cdecl hookTimeAttackRectangle(float x1, float y1, float x2,
     return nextTimeAttackRectangle(x1, y1, x2, y2, depth);
 }
 
-static bool createHook(LPVOID address, void *replacement, void **original,
-                       const char *name)
-{
-    MH_STATUS status = MH_CreateHook(address, replacement, (LPVOID *)original);
-    if (status == MH_OK)
-        return true;
-
-    log_error(plfBridges, "Failed to install IDAS %s hook: %d", name,
-              (int)status);
-    return false;
-}
-
 void installIDASCutsceneHooks()
 {
     bool ok = true;

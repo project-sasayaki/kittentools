@@ -42,7 +42,7 @@ echo [3/4] Installing MinGW32 and required packages...
 :: Make sure it's fully updated
 "%USR_BIN%\bash.exe" -lc "pacman -Syu --noconfirm"
 "%USR_BIN%\bash.exe" -lc "pacman -Syu --noconfirm"
-"%USR_BIN%\bash.exe" -lc "pacman -S --noconfirm mingw-w64-i686-toolchain mingw-w64-i686-cmake python make"
+"%USR_BIN%\bash.exe" -lc "pacman -S --noconfirm mingw-w64-i686-toolchain mingw-w64-i686-cmake mingw-w64-i686-zlib python make"
 
 echo [4/4] Adding MSYS2 and MinGW32 to User PATH...
 :: Fetch current User PATH to avoid duplicates
