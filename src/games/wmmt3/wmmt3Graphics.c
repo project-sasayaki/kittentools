@@ -143,6 +143,24 @@ void wmmt3_configure_resolution(void)
              : g_stretch ? " (stretched)" : " (4:3, black bars)");
 }
 
+void wmmt3_log_display_settings(void)
+{
+    log_warn(plfMisc, "  Resolution:       %dx%d in a %dx%d %s", g_baseWidth, g_baseHeight, g_outputWidth,
+             g_outputHeight, Wmmt3Config.fullscreen ? "fullscreen window" : "window");
+    if (g_steps == 0)
+        log_warn(plfMisc, "  Render Scale:     Disable");
+    else
+        log_warn(plfMisc, "  Render Scale:     %dx", 1 << g_steps);
+    if (g_samples <= 0)
+        log_warn(plfMisc, "  MSAA:             Disable");
+    else
+        log_warn(plfMisc, "  MSAA:             %dx", g_samples);
+    if (Wmmt3Config.anisotropic <= 0)
+        log_warn(plfMisc, "  Anisotropic:      Disable");
+    else
+        log_warn(plfMisc, "  Anisotropic:      %dx", Wmmt3Config.anisotropic);
+}
+
 static GLuint colour_buffer(int width, int height, int samples)
 {
     GLuint renderbuffer = 0;
