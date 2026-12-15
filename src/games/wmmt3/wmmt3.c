@@ -146,11 +146,8 @@ void init_wmmt3_prepatch(uint32_t crc)
             break;
         }
     }
-
-    log_warn(plfMisc, "  KittenTools By Project Sasayaki");
-    log_warn(plfMisc, "  GAME:             %s", init ? init->verName : "UNKNOWN");
-    log_warn(plfMisc, "  GAME ID:          %s", init ? init->gameID : "UNKNOWN");
-    log_warn(plfMisc, "  GPU:              %s", getGPUVendorName());
+    if (!init)
+        log_error(plfBoot, "Unknown CRC 0x%08x: this executable is not a known WMMT3 version", crc);
 
     libc_set_system_handler(wmmt3_system);
     /* The cabinet keeps local time with TZ=UTC. */
@@ -162,6 +159,19 @@ void init_wmmt3_prepatch(uint32_t crc)
     file_use_linux_binary_semantics(true);
 
     wmmt3_configure_resolution();
+
+    log_warn(plfMisc, "  KittenTools By Project Sasayaki");
+    log_warn(plfMisc, "  GAME:             %s", init ? init->verName : "UNKNOWN");
+    log_warn(plfMisc, "  GAME ID:          %s", init ? init->gameID : "UNKNOWN");
+    log_warn(plfMisc, "  GPU:              %s", getGPUVendorName());
+    wmmt3_log_display_settings();
+    log_warn(plfMisc, "  Linked Play:      %s", Wmmt3Config.linked_play ? "YES" : "NO");
+    log_warn(plfMisc, "  INPUT MODE:       %s", Wmmt3Config.input_mode == 1 ? "XInput" :
+                                                Wmmt3Config.input_mode == 2 ? "DInput" :
+                                                                              "UNKNOWN");
+    log_warn(plfMisc, "  Card Reader:      %s",
+             Wmmt3Config.card_reader_port && Wmmt3Config.card_reader_port[0] ? Wmmt3Config.card_reader_port
+                                                                            : "Built-in");
     wmmt3_set_window_title(init ? init->windowTitle : "WANGAN MIDNIGHT MAXIMUM TUNE 3");
     wmmt3_install_graphics_hooks();
     wmmt3_install_kickback_hooks();
