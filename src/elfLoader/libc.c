@@ -266,7 +266,29 @@ int hook_vfprintf(void *stream, const char *format, va_list args)
     {
         stream = stdout;
     }
-    return vfprintf((FILE *)stream, format, args);
+    if (stream != stdout && stream != stderr)
+        return vfprintf((FILE *)stream, format, args);
+
+    char msg[1024];
+    va_list copy;
+    va_copy(copy, args);
+    int len = vsnprintf(msg, sizeof(msg), format, copy);
+    va_end(copy);
+    if (len < 0)
+        return len;
+    if ((size_t)len < sizeof(msg))
+    {
+        log_game(plfVfprintf, "%s", msg);
+        return len;
+    }
+
+    char *full = malloc((size_t)len + 1);
+    if (!full)
+        return -1;
+    vsnprintf(full, (size_t)len + 1, format, args);
+    log_game(plfVfprintf, "%s", full);
+    free(full);
+    return len;
 }
 
 int hook_fscanf(FILE *stream, const char *format, ...)
