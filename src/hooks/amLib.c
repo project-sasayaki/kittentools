@@ -71,6 +71,58 @@ int amOsinfoGetNetworkProperty(void* out)
     return 0;
 }
 
+static bool s_eth0AddressSet = false;
+static uint32_t s_eth0IpAddress;
+static uint32_t s_eth0SubnetMask;
+
+// am_osinfo.c: kills dhcpcd, deletes the eth0 routes, unlinks /etc/resolv.conf, then sets the address and mask
+static int amOsinfoModifyNetworkAdr(uint32_t ipAddress, uint32_t subnetMask)
+{
+    s_eth0AddressSet = true;
+    s_eth0IpAddress = ipAddress;
+    s_eth0SubnetMask = subnetMask;
+
+    const uint8_t* ip = (const uint8_t*)&ipAddress;
+    const uint8_t* mask = (const uint8_t*)&subnetMask;
+    log_info(plfNetwork, "eth0 set to %u.%u.%u.%u/%u.%u.%u.%u by the game",
+             ip[0], ip[1], ip[2], ip[3], mask[0], mask[1], mask[2], mask[3]);
+    return 0;
+}
+
+static int amOsinfoGetNetworkPropertyEth0(AM_OSINFO_NETWORK_ETH0* np)
+{
+    if (!np)
+        return -2;
+
+    if (s_eth0AddressSet)
+    {
+        np->m_Flag &= ~1u;
+        np->m_IpAddress = s_eth0IpAddress;
+        np->m_SubnetMask = s_eth0SubnetMask;
+        np->m_Gateway = 0;
+        np->m_PrimaryDns = 0;
+        np->m_SecondaryDns = 0;
+        return 0;
+    }
+
+    if (Config.sysconf.enableDHCP)
+        np->m_Flag |= 1u;
+    else
+        np->m_Flag &= ~1u;
+    np->m_IpAddress = Config.sysconf.ip_address;
+    np->m_SubnetMask = Config.sysconf.subnet_mask;
+    np->m_Gateway = Config.sysconf.gateway;
+    np->m_PrimaryDns = Config.sysconf.primary_dns;
+    np->m_SecondaryDns = Config.sysconf.secondary_dns;
+    return 0;
+}
+
+void InitAmOsinfoEth0AddressHooks(void)
+{
+    MH_CreateHook((LPVOID)get_native_symbol_ptr("amOsinfoModifyNetworkAdr"), amOsinfoModifyNetworkAdr, NULL);
+    MH_CreateHook((LPVOID)get_native_symbol_ptr("amOsinfoGetNetworkPropertyEth0"), amOsinfoGetNetworkPropertyEth0, NULL);
+}
+
 int InitAmLibHooks() {
     log_info(plfBoot, "Initializing AmLibs...");
     // Debug Variables

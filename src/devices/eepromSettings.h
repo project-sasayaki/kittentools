@@ -1,14 +1,18 @@
+#include <stddef.h>
 #include <stdio.h>
 
 typedef struct
 {
     uint32_t m_Crc;
-    uint8_t Rsv04[8];
+    uint8_t Rsv04[10];
     uint8_t m_Region;
-    uint8_t m_Rental;
-    uint8_t Rsv0F;
     char m_strSerialId[17];
 } AM_SYSDATAwH_STATIC, *PAM_SYSDATAwH_STATIC;
+
+// amSysData_InitStatic in ID4 and ID5: region byte at 0x0E, serial from 0x0F, 0x20 bytes in all
+_Static_assert(offsetof(AM_SYSDATAwH_STATIC, m_Region) == 0x0E, "region offset");
+_Static_assert(offsetof(AM_SYSDATAwH_STATIC, m_strSerialId) == 0x0F, "serial offset");
+_Static_assert(sizeof(AM_SYSDATAwH_STATIC) == 0x20, "static size");
 
 typedef struct
 {
