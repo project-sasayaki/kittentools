@@ -7,6 +7,7 @@ KittenTools is a Windows compatibility loader that enables SEGA Lindbergh arcade
 - Initial D Arcade Stage 4 Rev.A (SBML)
 - Initial D Arcade Stage 4 Rev.B (SBML)
 - Initial D Arcade Stage 4 kai Rev.G (SBML)
+- Initial D4 Rev.B / Rev.C / Rev.D (SBNK)
 - Initial D Arcade Stage 5 Rev.A (SBQZ)
 - Initial D Arcade Stage 5 Rev.C (SBQZ)
 - Initial D Arcade Stage 5 EXP 2.0 Rev.A (SBTS)

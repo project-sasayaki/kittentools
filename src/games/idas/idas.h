@@ -18,6 +18,10 @@
 #define SBQZ_REVA_SERVERBOX 0x5fd379cd 
 
 /*EXP*/
+#define SBNK_REVB 0x0d0c64f3
+#define SBNK_REVC 0x65ea22e3
+#define SBNK_REVD 0x62cc73a9
+
 #define EXP20_SBTS 0x77c6b58b
 #define EXP20_SBTS_REVA 0xd4910e75
 #define EXP20_SBTS_REVA_SERVERBOX 0xcf40a9c2
@@ -58,6 +62,7 @@ typedef struct _IDAS_NetworkPatch {
     StrPatch KEYCHECK;
     StrPatch NetworkInit;
     FuncPatch altrServer;
+    bool assignsEth0Address; // seqInitPairLink sets eth0 to anIPAddr[seat] with amOsinfoModifyNetworkAdr
 } IDAS_NetworkPatch;
 
 typedef struct _IDAS_NonNVPatch {
@@ -483,6 +488,48 @@ static const IDAS_InitialData SBTS_REVA_ServerBox_Data = {
     }
 };
 
+static const IDAS_InitialData SBNK_REVB_Data = {
+    .gameID = "SBNK",
+    .verName = "Initial D4 Rev B",
+    .networkPatch = {
+        .SkipInitialization = {
+            .addr = 0x087bc56c,
+            .newStr = "FBCA",
+            .newStr2 = "24CB",
+            .newStr3 = "D5CA"
+        },
+        .assignsEth0Address = true
+    }
+};
+
+static const IDAS_InitialData SBNK_REVC_Data = {
+    .gameID = "SBNK",
+    .verName = "Initial D4 Rev C",
+    .networkPatch = {
+        .SkipInitialization = {
+            .addr = 0x087bc2ec,
+            .newStr = "3BC9",
+            .newStr2 = "64C9",
+            .newStr3 = "15C9"
+        },
+        .assignsEth0Address = true
+    }
+};
+
+static const IDAS_InitialData SBNK_REVD_Data = {
+    .gameID = "SBNK",
+    .verName = "Initial D4 Rev D",
+    .networkPatch = {
+        .SkipInitialization = {
+            .addr = 0x087beb6c,
+            .newStr = "ABE3",
+            .newStr2 = "D4E3",
+            .newStr3 = "85E3"
+        },
+        .assignsEth0Address = true
+    }
+};
+
 static const IDAS_VersionMap g_IDASVersions[] = {
     /*D4*/
     {SBML_REVA, &SBML_REVA_Data},
@@ -490,6 +537,9 @@ static const IDAS_VersionMap g_IDASVersions[] = {
     {SBML_REVD, &SBML_REVD_Data},
     {SBML_REVG, &SBML_REVG_Data},
     {SBML_REVG_SERVERBOX, &SBML_REVG_ServerBox_Data},
+    {SBNK_REVB, &SBNK_REVB_Data},
+    {SBNK_REVC, &SBNK_REVC_Data},
+    {SBNK_REVD, &SBNK_REVD_Data},
     /*D5*/
     {SBQZ_REVA, &SBQZ_REVA_Data},
     {SBQZ_REVC, &SBQZ_REVC_Data},
