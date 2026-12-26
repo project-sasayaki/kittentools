@@ -25,9 +25,11 @@ struct fd_map_entry {
     int fake_fd;
     SOCKET real_socket;
     int is_socket;
+    int nonblocking;
     HANDLE file_handle;
     int optname[16];
     int optname_count;
 };
 
 void networkBridge_initBridges(void);
+int guest_socket_fcntl(int fd, int cmd, long arg, int *result);

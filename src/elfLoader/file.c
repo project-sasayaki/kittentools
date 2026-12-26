@@ -13,6 +13,7 @@
 #include "symbol.h"
 #include "../log/log.h"
 #include "../config/config.h"
+#include "network.h"
 
 size_t hook_fwrite(const void *ptr, size_t size, size_t count, FILE *stream);
 size_t hook_writev(int fd, const struct iovec *iov, int iovcnt);
@@ -582,14 +583,22 @@ bool file_stdin_is_nonblocking(void)
 
 int hook_fcntl(int fd, int cmd, ...)
 {
-    if (fd == 0 && cmd == 4 /* F_SETFL */)
+    long flags = 0;
+    if (cmd == 4 /* F_SETFL */ || cmd == 2 /* F_SETFD */)
     {
         va_list args;
         va_start(args, cmd);
-        long flags = va_arg(args, long);
+        flags = va_arg(args, long);
         va_end(args);
-        g_stdinNonBlocking = (flags & 0x800 /* O_NONBLOCK */) != 0;
     }
+    if (fd == 0 && cmd == 4 /* F_SETFL */)
+    {
+        g_stdinNonBlocking = (flags & 0x800 /* O_NONBLOCK */) != 0;
+        return 0;
+    }
+    int result;
+    if (guest_socket_fcntl(fd, cmd, flags, &result))
+        return result;
     return 0;
 }
 

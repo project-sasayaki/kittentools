@@ -191,94 +191,51 @@ static int mapWSAErrorToErrno(int wsaError)
 {
     switch (wsaError)
     {
-        case WSAEINTR:
-            return EINTR;
-        case WSAEBADF:
-            return EBADF;
-        case WSAEACCES:
-            return EACCES;
-        case WSAEFAULT:
-            return EFAULT;
-        case WSAEINVAL:
-            return EINVAL;
-        case WSAEMFILE:
-            return EMFILE;
-        case WSAEWOULDBLOCK:
-            return EAGAIN;
-        case WSAEINPROGRESS:
-            return EINPROGRESS;
-        case WSAEALREADY:
-            return EALREADY;
-        case WSAENOTSOCK:
-            return ENOTSOCK;
-        case WSAEDESTADDRREQ:
-            return EDESTADDRREQ;
-        case WSAEMSGSIZE:
-            return EMSGSIZE;
-        case WSAEPROTOTYPE:
-            return EPROTOTYPE;
-        case WSAENOPROTOOPT:
-            return ENOPROTOOPT;
-        case WSAEPROTONOSUPPORT:
-            return EPROTONOSUPPORT;
-        case WSAESOCKTNOSUPPORT:
-            return ESOCKTNOSUPPORT;
-        case WSAEOPNOTSUPP:
-            return EOPNOTSUPP;
-        case WSAEPFNOSUPPORT:
-            return EPFNOSUPPORT;
-        case WSAEAFNOSUPPORT:
-            return EAFNOSUPPORT;
-        case WSAEADDRINUSE:
-            return EADDRINUSE;
-        case WSAEADDRNOTAVAIL:
-            return EADDRNOTAVAIL;
-        case WSAENETDOWN:
-            return ENETDOWN;
-        case WSAENETUNREACH:
-            return ENETUNREACH;
-        case WSAENETRESET:
-            return ENETRESET;
-        case WSAECONNABORTED:
-            return ECONNABORTED;
-        case WSAECONNRESET:
-            return ECONNRESET;
-        case WSAENOBUFS:
-            return ENOBUFS;
-        case WSAEISCONN:
-            return EISCONN;
-        case WSAENOTCONN:
-            return ENOTCONN;
-        case WSAESHUTDOWN:
-            return ESHUTDOWN;
-        case WSAETOOMANYREFS:
-            return ETOOMANYREFS;
-        case WSAETIMEDOUT:
-            return ETIMEDOUT;
-        case WSAECONNREFUSED:
-            return ECONNREFUSED;
-        case WSAELOOP:
-            return ELOOP;
-        case WSAENAMETOOLONG:
-            return ENAMETOOLONG;
-        case WSAEHOSTDOWN:
-            return EHOSTDOWN;
-        case WSAEHOSTUNREACH:
-            return EHOSTUNREACH;
-        case WSAENOTEMPTY:
-            return ENOTEMPTY;
-        case WSAEPROCLIM:
-            return EPROCLIM;
-        case WSAEUSERS:
-            return EUSERS;
-        case WSAEDQUOT:
-            return EDQUOT;
-        case WSAESTALE:
-            return ESTALE;
-        case WSAEREMOTE:
-            return EREMOTE;
+        case WSAEINTR: return 4;            /* EINTR */
+        case WSAEBADF: return 9;            /* EBADF */
+        case WSAEACCES: return 13;          /* EACCES */
+        case WSAEFAULT: return 14;          /* EFAULT */
+        case WSAEINVAL: return 22;          /* EINVAL */
+        case WSAEMFILE: return 24;          /* EMFILE */
+        case WSAEWOULDBLOCK: return 11;     /* EAGAIN / EWOULDBLOCK */
+        case WSAEINPROGRESS: return 115;    /* EINPROGRESS */
+        case WSAEALREADY: return 114;       /* EALREADY */
+        case WSAENOTSOCK: return 88;        /* ENOTSOCK */
+        case WSAEDESTADDRREQ: return 89;    /* EDESTADDRREQ */
+        case WSAEMSGSIZE: return 90;        /* EMSGSIZE */
+        case WSAEPROTOTYPE: return 91;      /* EPROTOTYPE */
+        case WSAENOPROTOOPT: return 92;     /* ENOPROTOOPT */
+        case WSAEPROTONOSUPPORT: return 93; /* EPROTONOSUPPORT */
+        case WSAESOCKTNOSUPPORT: return 94; /* ESOCKTNOSUPPORT */
+        case WSAEOPNOTSUPP: return 95;      /* EOPNOTSUPP */
+        case WSAEPFNOSUPPORT: return 96;    /* EPFNOSUPPORT */
+        case WSAEAFNOSUPPORT: return 97;    /* EAFNOSUPPORT */
+        case WSAEADDRINUSE: return 98;      /* EADDRINUSE */
+        case WSAEADDRNOTAVAIL: return 99;   /* EADDRNOTAVAIL */
+        case WSAENETDOWN: return 100;       /* ENETDOWN */
+        case WSAENETUNREACH: return 101;    /* ENETUNREACH */
+        case WSAENETRESET: return 102;      /* ENETRESET */
+        case WSAECONNABORTED: return 103;   /* ECONNABORTED */
+        case WSAECONNRESET: return 104;     /* ECONNRESET */
+        case WSAENOBUFS: return 105;        /* ENOBUFS */
+        case WSAEISCONN: return 106;        /* EISCONN */
+        case WSAENOTCONN: return 107;       /* ENOTCONN */
+        case WSAESHUTDOWN: return 108;      /* ESHUTDOWN */
+        case WSAETOOMANYREFS: return 109;   /* ETOOMANYREFS */
+        case WSAETIMEDOUT: return 110;      /* ETIMEDOUT */
+        case WSAECONNREFUSED: return 111;   /* ECONNREFUSED */
+        case WSAELOOP: return 40;           /* ELOOP */
+        case WSAENAMETOOLONG: return 36;    /* ENAMETOOLONG */
+        case WSAEHOSTDOWN: return 112;      /* EHOSTDOWN */
+        case WSAEHOSTUNREACH: return 113;   /* EHOSTUNREACH */
+        case WSAENOTEMPTY: return 39;       /* ENOTEMPTY */
+        case WSAEPROCLIM: return 87;        /* EPROCLIM/EUSERS */
+        case WSAEUSERS: return 87;          /* EUSERS */
+        case WSAEDQUOT: return 122;         /* EDQUOT */
+        case WSAESTALE: return 116;         /* ESTALE */
+        case WSAEREMOTE: return 66;         /* EREMOTE */
         default:
-            return EINVAL;
+            return 22;                      /* EINVAL */
     }
 }
 
@@ -295,6 +252,7 @@ int allocate_fd(SOCKET real_socket, int is_socket) {
             g_fd_map[fd].fake_fd = fd;
             g_fd_map[fd].real_socket = real_socket;
             g_fd_map[fd].is_socket = is_socket;
+            g_fd_map[fd].nonblocking = 0;
             LeaveCriticalSection(&g_fd_cs);
             return fd;
         }
@@ -313,6 +271,7 @@ void release_fd(int fd) {
         g_fd_map[fd].real_socket = 0;
         g_fd_map[fd].fake_fd = 0;
         g_fd_map[fd].is_socket = 0;
+        g_fd_map[fd].nonblocking = 0;
         g_fd_map[fd].optname_count = 0;
     }
 
@@ -326,6 +285,39 @@ static SOCKET fd_to_socket(int fd)
         return INVALID_SOCKET;
     }
     return (SOCKET)g_fd_map[fd].real_socket;
+}
+
+int guest_socket_fcntl(int fd, int cmd, long arg, int *result)
+{
+    if (fd < 0 || fd >= MAX_FD_SIZE || !g_fd_map[fd].used || !g_fd_map[fd].is_socket)
+        return 0;
+
+    switch (cmd)
+    {
+        case 3: /* F_GETFL */
+            *result = 2 /* O_RDWR */ | (g_fd_map[fd].nonblocking ? 0x800 /* O_NONBLOCK */ : 0);
+            return 1;
+        case 4: /* F_SETFL */
+        {
+            u_long nb = (arg & 0x800) ? 1 : 0;
+            if (ioctlsocket(g_fd_map[fd].real_socket, FIONBIO, &nb) == SOCKET_ERROR)
+            {
+                errno = mapWSAErrorToErrno(WSAGetLastError());
+                *result = -1;
+                return 1;
+            }
+            g_fd_map[fd].nonblocking = (int)nb;
+            *result = 0;
+            return 1;
+        }
+        case 1: /* F_GETFD */
+        case 2: /* F_SETFD */
+            *result = 0;
+            return 1;
+        default:
+            *result = 0;
+            return 1;
+    }
 }
 
 static void convert_linux_to_win_fd_set(const linux_fd_set *linux_set, fd_set *win_set)
@@ -367,6 +359,7 @@ void networkBridge_initBridges(void)
         g_fd_map[i].fake_fd = 0;
         g_fd_map[i].real_socket = 0;
         g_fd_map[i].is_socket = 0;
+        g_fd_map[i].nonblocking = 0;
         g_fd_map[i].file_handle = INVALID_HANDLE_VALUE;
         g_fd_map[i].optname_count = 0;
     }
@@ -604,7 +597,9 @@ int hook_connect(int fd, const struct sockaddr *name, int namelen)
 
     if (ret == SOCKET_ERROR)
     {
-        errno = mapWSAErrorToErrno(WSAGetLastError());
+        int err = WSAGetLastError();
+        /* Linux nonblocking connect reports EINPROGRESS (115), not EAGAIN. */
+        errno = (err == WSAEWOULDBLOCK) ? 115 : mapWSAErrorToErrno(err);
         return -1;
     }
     return 0;
@@ -796,7 +791,9 @@ int hook_getsockopt(int fd, int level, int optname, char *optval, int *optlen)
     if (level == 1) {
         level = 0xFFFF;
         if (optname == 2)
-            optname = 0x0004;
+            optname = 0x0004; /* SO_REUSEADDR */
+        else if (optname == 4)
+            optname = 0x1007; /* SO_ERROR */
     }
 
     int ret = 0;
