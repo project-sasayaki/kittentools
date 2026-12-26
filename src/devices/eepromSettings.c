@@ -93,6 +93,87 @@ void eepromFixup() {
     createCreditSection();
 }
 
+#define ID5_USER_RECORD_REG        0x1000
+#define ID5_USER_RECORD_DUP        0x1070
+#define ID5_USER_RECORD_SIZE       0x70
+#define ID5_USER_RECORD_SEAT_OFFSET 0x2F
+
+static const char* seatName(int seat)
+{
+    static const char* names[] = {"SINGLE", "A1", "A2", "B1", "B2", "C1", "C2", "D1", "D2"};
+    return names[seat];
+}
+
+static bool patchUserRecord(FILE* eeprom, long offset, int seat)
+{
+    unsigned char record[ID5_USER_RECORD_SIZE];
+    uint32_t crc;
+    uint32_t stored;
+    bool all_zero = true;
+
+    if (fseek(eeprom, offset, SEEK_SET) != 0)
+        return false;
+    if (fread(record, 1, sizeof record, eeprom) != sizeof record)
+        return false; /* fresh or short EEPROM: no record yet */
+
+    for (size_t i = 0; i < sizeof record; i++) {
+        if (record[i] != 0) {
+            all_zero = false;
+            break;
+        }
+    }
+    if (all_zero)
+        return false; /* fresh EEPROM: the game has not written its record yet */
+
+    for (int i = 4; i < 11; i++) {
+        if (record[i] < 0x20 || record[i] > 0x7e) {
+            log_warn(plfEeprom, "EEPROM user record at %lx has a malformed UniqId, skipped.", offset);
+            return false;
+        }
+    }
+    if (record[11] != '\0') {
+        log_warn(plfEeprom, "EEPROM user record at %lx has a malformed UniqId, skipped.", offset);
+        return false;
+    }
+    memcpy(&stored, record, sizeof stored);
+    crc = amiCrc32RCalc(sizeof record - 4, record + 4);
+    if (stored != crc) {
+        log_warn(plfEeprom, "EEPROM user record at %lx has a bad CRC (stored %08x, calc %08x), skipped.",
+                 offset, stored, crc);
+        return false;
+    }
+
+    record[ID5_USER_RECORD_SEAT_OFFSET] = (unsigned char)seat;
+    crc = amiCrc32RCalc(sizeof record - 4, record + 4);
+    memcpy(record, &crc, sizeof crc);
+
+    if (fseek(eeprom, offset, SEEK_SET) != 0)
+        return false;
+    if (fwrite(record, 1, sizeof record, eeprom) != sizeof record) {
+        log_error(plfEeprom, "Failed writing seat to user record at %lx.", offset);
+        return false;
+    }
+    return true;
+}
+
+static void writeSeatConfig(FILE* eeprom)
+{
+    int seat = Config.sysconf.seat;
+
+    if (seat < 0 || seat > 8) {
+        log_error(plfEeprom, "Invalid seat %d, keeping EEPROM record (0 = SINGLE, 1-8 = A1-D2).", seat);
+        return;
+    }
+    /* Both records must be evaluated, so no short-circuiting: */
+    bool main = patchUserRecord(eeprom, ID5_USER_RECORD_REG, seat);
+    bool dup = patchUserRecord(eeprom, ID5_USER_RECORD_DUP, seat);
+    if (main || dup)
+        log_info(plfEeprom, "Seat set to %s (%d) in the EEPROM user record.", seatName(seat), seat);
+    else
+        log_info(plfEeprom, "No EEPROM user record yet; seat %s (%d) applies after the first game run.",
+                 seatName(seat), seat);
+}
+
 int writeSectiontoFile(FILE* file)
 {
     return fwrite(eepromBuffer, sizeof(eepromBuffer), 1, file);
@@ -113,6 +194,7 @@ int eepromSettingsInit()
     }
     eepromFixup();
     fwrite(eepromBuffer, sizeof(eepromBuffer), 1, eeprom);
+    writeSeatConfig(eeprom);
     fclose(eeprom);
     return 0;
 }
