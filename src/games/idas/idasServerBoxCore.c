@@ -391,7 +391,7 @@ static DWORD WINAPI keepalive_thread(LPVOID param)
         LeaveCriticalSection(&g_hub_lock);
     }
     return 0;
-}                                                   */
+}                                                   
 
 static DWORD WINAPI alive_thread(LPVOID param)
 {
@@ -478,7 +478,7 @@ done:
     }
     return 0;
 }
-                                                            */
+                                                            
 
 static SOCKET udp_listen(uint16_t port, const idas_sbox_profile_t *p,
                          const char *what)
