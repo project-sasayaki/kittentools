@@ -609,8 +609,24 @@ HRESULT di_dev_poll(
         sizeof(out->st),
         &out->st);
 
+    if (FAILED(hr) && (hr == DIERR_INPUTLOST || hr == DIERR_NOTACQUIRED)) {
+        if (SUCCEEDED(IDirectInputDevice8_Acquire(dev))) {
+            hr = IDirectInputDevice8_GetDeviceState(
+                dev,
+                sizeof(out->st),
+                &out->st);
+        }
+    }
+
     if (FAILED(hr)) {
-        log_error(plfBoot, "DirectInput: GetDeviceState error: %08x", (int)hr);
+        static HRESULT last_hr;
+        static DWORD last_log;
+        DWORD now = GetTickCount();
+        if (hr != last_hr || (DWORD)(now - last_log) >= 5000) {
+            log_error(plfBoot, "DirectInput: GetDeviceState error: %08x", (int)hr);
+            last_hr = hr;
+            last_log = now;
+        }
     }
 
     return hr;
@@ -1029,7 +1045,14 @@ static void update_or_create_effect(LPDIRECTINPUTEFFECT* effect_ptr, REFGUID gui
     IDirectInputEffect* obj = NULL;
     hr = IDirectInputDevice8_CreateEffect(idas_di_dev, guid, fx, &obj, NULL);
     if (FAILED(hr)) {
-        log_error(plfFFB, "DirectInput: CreateEffect failed: %08x", (int)hr);
+        static HRESULT last_hr;
+        static DWORD last_log;
+        DWORD now = GetTickCount();
+        if (hr != last_hr || (DWORD)(now - last_log) >= 5000) {
+            log_error(plfFFB, "DirectInput: CreateEffect failed: %08x", (int)hr);
+            last_hr = hr;
+            last_log = now;
+        }
         return;
     }
 
