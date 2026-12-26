@@ -9,6 +9,7 @@
 #include "idasServerBox.h"
 #include "../elfLoader/symbol.h"
 #include "../hooks/network.h"
+#include "../hooks/amLib.h"
 #include "../config/config.h"
 #include "../log/log.h"
 
@@ -134,6 +135,9 @@ bool init_idas_network(const struct _IDAS_InitialData *init)
             !Config.network.enable ? init->networkPatch.SkipInitialization.newStr2 :
             Config.sysconf.skipInitCard ? init->networkPatch.SkipInitialization.newStr : init->networkPatch.SkipInitialization.newStr3);
         patchMachineCode(init->networkPatch.KEYCHECK.addr, init->networkPatch.KEYCHECK.newStr); // for D5 EXP
+
+        if (init->networkPatch.assignsEth0Address)
+            InitAmOsinfoEth0AddressHooks();
     }
 
     if (Config.network.enable)

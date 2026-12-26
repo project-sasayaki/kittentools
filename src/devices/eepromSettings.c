@@ -17,7 +17,6 @@ int createStaticSection()
 {
     AM_SYSDATAwH_STATIC Static = {
         .m_Region = Config.sysconf.region & (1 | 2 | 4 | 8),
-        .m_Rental = 0,
     };
     ZeroMemory(Static.m_strSerialId, sizeof Static.m_strSerialId);
     DWORD len = strlen(Config.sysconf.keychip_serial);
