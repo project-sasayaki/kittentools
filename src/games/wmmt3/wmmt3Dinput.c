@@ -4,7 +4,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include "wmmt3Dinput.h"
-#include "../../input/idas_di.h"
+#include "../../input/wheel.h"
 #include "../../config/config.h"
 #include "wmmt3Config.h"
 #include "../../log/log.h"
@@ -83,7 +83,7 @@ static bool update_effect(IDirectInputDevice8A *dev, IDirectInputEffect **effect
 
 void wmmt3_di_ffb_apply(const uint8_t frame[10], bool running)
 {
-    IDirectInputDevice8A *dev = idas_di_ffb_device();
+    IDirectInputDevice8A *dev = wheel_ffb_device();
     if (!dev) return;
     if (!running) {
         release_effect(&spring_fx);
@@ -142,7 +142,7 @@ void wmmt3_di_ffb_apply(const uint8_t frame[10], bool running)
 void wmmt3_di_ffb_close(void)
 {
     wmmt3_di_ffb_apply(NULL, false);
-    IDirectInputDevice8A *dev = idas_di_ffb_device();
+    IDirectInputDevice8A *dev = wheel_ffb_device();
     if (dev && autocenter_saved) {
         DIPROPDWORD prop;
         memset(&prop, 0, sizeof(prop));
@@ -231,7 +231,7 @@ void wmmt3_di_ffb_motor(bool running)
 bool wmmt3_di_ffb_init(void)
 {
     if (InterlockedCompareExchange(&ready, 0, 0)) return !closing;
-    if (!Wmmt3Config.ffb_enable || !idas_di_ffb_device()) return false;
+    if (!Wmmt3Config.ffb_enable || !wheel_ffb_device()) return false;
     InitializeCriticalSection(&state_lock);
     wake_event = CreateEvent(NULL, FALSE, FALSE, NULL);
     if (!wake_event) {
