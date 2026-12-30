@@ -108,6 +108,7 @@ static uint32_t gamepad_accel_map;
 static uint32_t gamepad_brake_map;
 
 static int gamepad_gradual_steering_speed;
+static int gamepad_steering_exponent;
 
 static bool gamepad_token_to_mask(const char *token, uint32_t *mask_out)
 {
@@ -295,6 +296,13 @@ static HRESULT gamepad_config_apply(void)
         gamepad_gradual_steering_speed = GRADUAL_STEERING_NORMAL;
     }
 
+    gamepad_steering_exponent = Config.xinput.steeringExponent;
+
+    if (Config.xinput.linearSteering) {
+        gamepad_gradual_steering_speed = GRADUAL_STEERING_OFF;
+        gamepad_steering_exponent = 1;
+    }
+
     log_info(plfBoot, "XInput: --- Begin configuration ---");
     log_info(plfBoot, "XInput: Device index . . . . : %i", (int) gamepad_device_index);
     log_info(plfBoot, "XInput: Start button . . . . : %s (0x%04X)",
@@ -321,6 +329,8 @@ static HRESULT gamepad_config_apply(void)
             Config.xinput.accel);
     log_info(plfBoot, "XInput: Brake source  . . . . : %s",
             Config.xinput.brake);
+    log_info(plfBoot, "XInput: Linear steering  . . . : %i",
+            Config.xinput.linearSteering);
     log_info(plfBoot, "XInput: Gradual steering speed : %i",
             gamepad_gradual_steering_speed);
     log_info(plfBoot, "XInput: ---  End  configuration ---");
@@ -463,8 +473,8 @@ static int16_t calculate_norm_steering(int16_t axis, uint16_t deadzone, int expo
 static void gamepad_jvs_read_analogs(struct input_analog_state *out)
 {
     XINPUT_STATE xi;
-    uint16_t left;
-    uint16_t right;
+    int16_t left;
+    int16_t right;
 
     assert(out != NULL);
 
@@ -485,8 +495,8 @@ static void gamepad_jvs_read_analogs(struct input_analog_state *out)
     right = xi.Gamepad.sThumbRX;
     
     // normalize the steering axis
-    left = calculate_norm_steering(left, Config.xinput.leftStickDeadzone, Config.xinput.steeringExponent);
-    right = calculate_norm_steering(right, Config.xinput.rightStickDeadzone, Config.xinput.steeringExponent);
+    left = calculate_norm_steering(left, Config.xinput.leftStickDeadzone, gamepad_steering_exponent);
+    right = calculate_norm_steering(right, Config.xinput.rightStickDeadzone, gamepad_steering_exponent);
 
     if (Config.xinput.singleStickSteering) {
         out->wheel = left;

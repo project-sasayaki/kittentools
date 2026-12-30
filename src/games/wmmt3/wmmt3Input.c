@@ -251,8 +251,8 @@ static void configure_gamepad(void)
     Config.xinput.coin = Wmmt3Config.xinput_coin;
     Config.xinput.card = "none";
     Config.xinput.singleStickSteering = Wmmt3Config.xinput_single_stick_steering;
-    Config.xinput.steeringExponent =
-        Wmmt3Config.xinput_linear_steering ? 1 : Wmmt3Config.xinput_steering_exponent;
+    Config.xinput.linearSteering = Wmmt3Config.xinput_linear_steering;
+    Config.xinput.steeringExponent = Wmmt3Config.xinput_steering_exponent;
     Config.xinput.gradualSteeringSpeed = 0;
     Config.xinput.leftStickDeadzone = Wmmt3Config.xinput_left_deadzone;
     Config.xinput.rightStickDeadzone = Wmmt3Config.xinput_right_deadzone;

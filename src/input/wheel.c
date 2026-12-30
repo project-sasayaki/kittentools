@@ -590,18 +590,14 @@ HRESULT di_dev_poll(
     IDirectInputDevice8A *dev, union wheel_state *out)
 {
     HRESULT hr;
-    MSG msg;
 
     assert(dev != NULL);
-    assert(wheel_wnd != NULL);
     assert(out != NULL);
 
     memset(out, 0, sizeof(*out));
 
-    while (PeekMessageA(&msg, wheel_wnd, 0, 0, PM_REMOVE)) {
-        TranslateMessage(&msg);
-        DispatchMessage(&msg);
-    }
+    /* wheel_wnd's messages are left to processEvents(): taking them here for this window alone makes
+     * Windows treat the game's window as not responding and freeze its picture. */
 
     hr = IDirectInputDevice8_GetDeviceState(
         dev,
