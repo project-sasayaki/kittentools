@@ -74,9 +74,7 @@ void wmmt3_configure_resolution(void)
     if (Wmmt3Config.fullscreen)
     {
         DEVMODE dm;
-        ZeroMemory(&dm, sizeof(dm));
-        dm.dmSize = sizeof(dm);
-        EnumDisplaySettings(NULL, ENUM_CURRENT_SETTINGS, &dm);
+        getMonitorMode(Wmmt3Config.monitor, &dm);
         outputWidth = (int)dm.dmPelsWidth;
         outputHeight = (int)dm.dmPelsHeight;
     }
@@ -129,6 +127,7 @@ void wmmt3_configure_resolution(void)
      * scaling and multisampling are done here, so the shared ones stay off. */
     Config.display.fullscreen = Wmmt3Config.fullscreen;
     Config.display.borderless = Wmmt3Config.borderless;
+    Config.display.monitor = Wmmt3Config.monitor;
     Config.display.width = outputWidth;
     Config.display.height = outputHeight;
     Config.display.render_scale = 1;

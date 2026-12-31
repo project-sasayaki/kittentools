@@ -192,15 +192,69 @@ int choosePixelFormatFor(HDC hdc, const struct __GLXFBConfigRec *cfg)
     return 0;
 }
 
+bool getMonitorMode(int n, DEVMODE *dm)
+{
+    DEVMODE primary;
+    bool havePrimary = false, found = false;
+    int index = 0;
+
+    for (DWORD i = 0;; i++)
+    {
+        DISPLAY_DEVICE device;
+        DEVMODE mode;
+
+        ZeroMemory(&device, sizeof(device));
+        device.cb = sizeof(device);
+        if (!EnumDisplayDevices(NULL, i, &device, 0))
+            break;
+
+        if (!(device.StateFlags & DISPLAY_DEVICE_ATTACHED_TO_DESKTOP))
+            continue;
+
+        index++;
+        ZeroMemory(&mode, sizeof(mode));
+        mode.dmSize = sizeof(mode);
+        if (!EnumDisplaySettings(device.DeviceName, ENUM_CURRENT_SETTINGS, &mode))
+            continue;
+
+        log_info(plfGUI, "Monitor %d: %s %dx%d at (%ld,%ld)%s",
+                 index, device.DeviceString, mode.dmPelsWidth, mode.dmPelsHeight,
+                 mode.dmPosition.x, mode.dmPosition.y,
+                 index == n ? " <- selected" : "");
+
+        if (index == 1)
+        {
+            primary = mode;
+            havePrimary = true;
+        }
+        if (index == n)
+        {
+            *dm = mode;
+            found = true;
+        }
+    }
+
+    if (!found)
+    {
+        if (n != 1)
+            log_warn(plfGUI, "Monitor %d not found, falling back to the primary monitor", n);
+        if (havePrimary)
+        {
+            *dm = primary;
+            found = true;
+        }
+    }
+
+    return found;
+}
+
 void startGraphics()
 {
     if (g_Window)
         return;
 
     DEVMODE dm;
-    ZeroMemory(&dm, sizeof(dm));
-    dm.dmSize = sizeof(dm);
-    EnumDisplaySettings(NULL, ENUM_CURRENT_SETTINGS, &dm);
+    getMonitorMode(Config.display.monitor, &dm);
     
     WNDCLASS wc = {0};
     wc.style = CS_OWNDC;
@@ -221,15 +275,24 @@ void startGraphics()
     
     RECT windowRect = {0, 0, Config.display.width, Config.display.height};
     AdjustWindowRect(&windowRect, style, FALSE);
-    
+    int width = windowRect.right - windowRect.left;
+    int height = windowRect.bottom - windowRect.top;
+
+    /* Center the window on the chosen monitor; CW_USEDEFAULT would put it on the primary one. */
+    int x = CW_USEDEFAULT, y = CW_USEDEFAULT;
+    if (dm.dmPelsWidth)
+    {
+        x = dm.dmPosition.x + ((int)dm.dmPelsWidth - width) / 2;
+        y = dm.dmPosition.y + ((int)dm.dmPelsHeight - height) / 2;
+    }
+
     g_Window = CreateWindowEx(
         0,
         DEFAULT_WINDOW_TITLE,
         DEFAULT_WINDOW_TITLE,
         style,
-        CW_USEDEFAULT, CW_USEDEFAULT,
-        windowRect.right - windowRect.left,
-        windowRect.bottom - windowRect.top,
+        x, y,
+        width, height,
         NULL,
         NULL,
         GetModuleHandle(NULL),
@@ -298,7 +361,8 @@ void startGraphics()
     if (Config.display.fullscreen)
     {
         SetWindowLongPtr(g_Window, GWL_STYLE, WS_POPUP);
-        SetWindowPos(g_Window, HWND_TOP, 0, 0, dm.dmPelsWidth, dm.dmPelsHeight, SWP_SHOWWINDOW);
+        SetWindowPos(g_Window, HWND_TOP, dm.dmPosition.x, dm.dmPosition.y,
+                     dm.dmPelsWidth, dm.dmPelsHeight, SWP_SHOWWINDOW);
     }
 
     g_WindowDC = GetDC(g_Window);
