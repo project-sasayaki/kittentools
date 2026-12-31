@@ -10,7 +10,7 @@
 #include "wmmt3Dinput.h"
 #include "../../config/config.h"
 #include "wmmt3Config.h"
-#include "../../input/backend.h"
+#include "../../input/inputBackend.h"
 #include "../../log/log.h"
 
 static CRITICAL_SECTION g_lock;
@@ -29,7 +29,7 @@ static void post(void)
 static DWORD WINAPI rumble_worker(void *unused)
 {
     (void)unused;
-    const struct idas_io_backend *backend = wmmt3_input_backend();
+    const struct input_backend *backend = wmmt3_input_backend();
     bool pulsing = false;
     ULONGLONG pulseEnd = 0;
 
@@ -119,7 +119,7 @@ void wmmt3_ffb_init(void)
         log_info(plfWmmt3, "Force feedback: %s", started ? "on (STRPCB DirectInput)" : "off");
         return;
     }
-    const struct idas_io_backend *backend = wmmt3_input_backend();
+    const struct input_backend *backend = wmmt3_input_backend();
     if (backend && backend->ffb_init)
         backend->ffb_init();
 

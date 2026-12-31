@@ -10,10 +10,9 @@
 #include "wmmt3Config.h"
 #include "../../devices/jvs.h"
 #include "../../devices/namcoCardReader.h"
-#include "../../input/backend.h"
-#include "../../input/idas_di.h"
-#include "../../input/idas_input.h"
-#include "../../input/idas_xi.h"
+#include "../../input/inputBackend.h"
+#include "../../input/wheel.h"
+#include "../../input/gamepad.h"
 #include "../../log/log.h"
 
 #define SW_SERVICE (1u << 14)
@@ -55,7 +54,7 @@ static void install_calibration(void)
              installed, ACCEL_MIN, BRAKE_MIN, STEERING_CENTRE);
 }
 
-static const struct idas_io_backend *g_backend;
+static const struct input_backend *g_backend;
 static uint32_t g_intrudePad;      /* gamepad only */
 static volatile uint16_t g_wheel = 0x8000;
 
@@ -109,13 +108,13 @@ static void read_switches(struct io3_switch_state *out)
         g_backend->jvs_read_buttons(&buttons);
         g_backend->jvs_read_shifter(&shifter);
     }
-    bool up = shifter & IDAS_IO_GAMEBTN_SHIFTUP;
-    bool down = shifter & IDAS_IO_GAMEBTN_SHIFTDN;
+    bool up = shifter & INPUT_GAMEBTN_SHIFTUP;
+    bool down = shifter & INPUT_GAMEBTN_SHIFTDN;
     int directGear = 0;
     bool directGearRead = false;
     if (!gamepad()) {
         uint8_t shifterRaw[128];
-        if (g_have_gear_bindings && idas_di_read_shifter_buttons(shifterRaw)) {
+        if (g_have_gear_bindings && wheel_read_shifter_buttons(shifterRaw)) {
             directGearRead = true;
             for (size_t i = 0; i < MAX_GEARS; i++) {
                 int button = g_gear_buttons[i];
@@ -139,13 +138,13 @@ static void read_switches(struct io3_switch_state *out)
     g_shiftDownHeld = down;
 
     uint16_t navigation = 0;
-    if (buttons & IDAS_IO_GAMEBTN_UP)
+    if (buttons & INPUT_GAMEBTN_UP)
         navigation |= SW_UP;
-    if (buttons & IDAS_IO_GAMEBTN_DOWN)
+    if (buttons & INPUT_GAMEBTN_DOWN)
         navigation |= SW_DOWN;
-    if (buttons & IDAS_IO_GAMEBTN_LEFT)
+    if (buttons & INPUT_GAMEBTN_LEFT)
         navigation |= SW_LEFT;
-    if (buttons & IDAS_IO_GAMEBTN_RIGHT)
+    if (buttons & INPUT_GAMEBTN_RIGHT)
         navigation |= SW_RIGHT;
 
     if (navigation)
@@ -153,14 +152,14 @@ static void read_switches(struct io3_switch_state *out)
     out->p1 = navigation | gear_switches(g_gear);
 
     uint8_t held[WHEEL_BUTTONS];
-    const uint8_t *wheel = !gamepad() && idas_di_read_buttons(held) ? held : NULL;
+    const uint8_t *wheel = !gamepad() && wheel_read_buttons(held) ? held : NULL;
 
     if (key_down(Wmmt3Config.service_key) || wheel_button(wheel, Wmmt3Config.dinput_service))
         out->p1 |= SW_SERVICE;
     if (key_down(Wmmt3Config.intrude_key) || wheel_button(wheel, Wmmt3Config.dinput_intrude) ||
-        idas_xi_button_held(g_intrudePad))
+        gamepad_button_held(g_intrudePad))
         out->p1 |= SW_INTRUDE;
-    if (buttons & IDAS_IO_GAMEBTN_VIEW_CHANGE)
+    if (buttons & INPUT_GAMEBTN_VIEW_CHANGE)
         out->p1 |= SW_VIEW;
 
     if (key_down(Wmmt3Config.test_key) || wheel_button(wheel, Wmmt3Config.dinput_test))
@@ -184,7 +183,7 @@ static uint16_t window(int value, int minimum, int maximum)
 
 static void read_analogs(uint16_t *analogs, uint8_t count)
 {
-    struct idas_io_analog_state state;
+    struct input_analog_state state;
     memset(&state, 0, sizeof(state));
     if (g_backend)
         g_backend->jvs_read_analogs(&state);
@@ -216,7 +215,7 @@ static void read_coin_counter(uint8_t slot, uint16_t *out)
     uint8_t system = 0;
     if (g_backend && g_backend->jvs_read_system)
         g_backend->jvs_read_system(&system);
-    bool pressed = (system & IDAS_IO_SYSBTN_COIN) || key_down(Wmmt3Config.coin_key);
+    bool pressed = (system & INPUT_SYSBTN_COIN) || key_down(Wmmt3Config.coin_key);
     if (pressed && !g_coinHeld)
         g_coins++;
     g_coinHeld = pressed;
@@ -229,7 +228,7 @@ static JVS_OPS g_ops = {
     .read_coin_counter = read_coin_counter,
 };
 
-const struct idas_io_backend *wmmt3_input_backend(void)
+const struct input_backend *wmmt3_input_backend(void)
 {
     return g_backend;
 }
@@ -250,9 +249,11 @@ static void configure_gamepad(void)
     Config.xinput.accel = Wmmt3Config.xinput_accel;
     Config.xinput.brake = Wmmt3Config.xinput_brake;
     Config.xinput.coin = Wmmt3Config.xinput_coin;
+    Config.xinput.card = "none";
     Config.xinput.singleStickSteering = Wmmt3Config.xinput_single_stick_steering;
     Config.xinput.linearSteering = Wmmt3Config.xinput_linear_steering;
     Config.xinput.steeringExponent = Wmmt3Config.xinput_steering_exponent;
+    Config.xinput.gradualSteeringSpeed = 0;
     Config.xinput.leftStickDeadzone = Wmmt3Config.xinput_left_deadzone;
     Config.xinput.rightStickDeadzone = Wmmt3Config.xinput_right_deadzone;
 
@@ -280,10 +281,13 @@ static void configure_wheel(void)
     Config.dinput.left = Wmmt3Config.dinput_lever_left;
     Config.dinput.right = Wmmt3Config.dinput_lever_right;
     Config.dinput.coin = Wmmt3Config.dinput_coin;
+    Config.dinput.card = 0;
 
     Config.ffb.constantForceStrength = Wmmt3Config.ffb_constant_force;
     Config.ffb.damperStrength = Wmmt3Config.ffb_damper;
     Config.ffb.baseDamperStrength = Wmmt3Config.ffb_base_damper;
+    Config.ffb.rumbleStrength = 100;
+    Config.ffb.rumbleDuration = 100;
     Config.ffb.deadBand = Wmmt3Config.ffb_dead_band;
 }
 
@@ -310,14 +314,14 @@ void wmmt3_input_init(void)
     if (gamepad())
     {
         configure_gamepad();
-        idas_xi_init(&g_backend);
-        g_intrudePad = idas_xi_button_mask(Wmmt3Config.xinput_intrude, "[wmmt3] xinput_intrude");
+        gamepad_init(&g_backend);
+        g_intrudePad = gamepad_button_mask(Wmmt3Config.xinput_intrude, "[wmmt3] xinput_intrude");
     }
     else
     {
         configure_wheel();
-        idas_di_init(&g_backend);
-        idas_di_config_apply();
+        wheel_init(&g_backend);
+        wheel_config_apply();
     }
     log_info(plfWmmt3, "Controls: %s", gamepad() ? "XInput gamepad" : "DirectInput steering wheel");
 }

@@ -14,8 +14,8 @@
 #include "../../graphics/fpsLimiter.h"
 #include "../../graphics/gui.h"
 #include "../../graphics/gpuVendor.h"
-#include "../../input/idas_input.h"
-#include "../../input/idas_di.h"
+#include "idasInput.h"
+#include "../../input/wheel.h"
 #include <MinHook.h>
 
 static float idShiftX = 0.0;
@@ -265,7 +265,7 @@ void init_idas_prepatch(uint32_t crc)
     installIDASCutsceneHooks();
 
     if (Config.io3.mode == INPUT_DINPUT)
-        idas_di_config_apply();
+        wheel_config_apply();
 
     if (init) {
         setupGameId(init->gameID);
